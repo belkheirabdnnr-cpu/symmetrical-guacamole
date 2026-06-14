@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نظام إدارة أسطول الشاحنات - HSE</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css"></script>
+    <style>
+        :root { --primary: #1a3a5c; --green: #28a745; --orange: #fd7e14; --red: #dc3545; --bg: #f8f9fa; }
+        body { font-family: 'Segoe UI', Tahoma, sans-serif; background: var(--bg); margin: 0; padding: 20px; }
+        .stats-bar { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px; margin-bottom: 20px; }
+        .stat-card { background: white; padding: 15px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); text-align: center; }
+        .nav-tabs { display: flex; gap: 10px; margin-bottom: 20px; }
+        .tab-btn { padding: 10px 20px; cursor: pointer; border: none; border-radius: 5px; background: #ddd; }
+        .tab-btn.active { background: var(--primary); color: white; }
+        .content-section { display: none; }
+        .content-section.active { display: block; }
+        table { width: 100%; border-collapse: collapse; background: white; border-radius: 8px; overflow: hidden; }
+        th, td { padding: 12px; text-align: right; border-bottom: 1px solid #eee; }
+        .badge { padding: 5px 10px; border-radius: 15px; font-size: 0.8em; color: white; }
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); justify-content: center; align-items: center; }
+        .modal-content { background: white; padding: 20px; border-radius: 8px; width: 90%; max-width: 500px; max-height: 90vh; overflow-y: auto; }
+        .btn { padding: 8px 15px; cursor: pointer; border: none; border-radius: 4px; color: white; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>نظام إدارة أسطول HSE</h1>
+        <div class="stats-bar" id="statsBar"></div>
+    </header>
+
+    <div class="nav-tabs">
+        <button class="tab-btn active" onclick="showTab('trucks')">الشاحنات</button>
+        <button class="tab-btn" onclick="showTab('inspection')">الفحص التقني</button>
+        <button class="tab-btn" onclick="showTab('drivers')">السائقون</button>
+        <button class="tab-btn" onclick="showTab('chains')">السلاسل</button>
+    </div>
+
+    <div id="trucks" class="content-section active">
+        <button class="btn" style="background:var(--primary)" onclick="openModal()">إضافة شاحنة جديدة</button>
+        <div id="truckGrid" style="display:grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 15px; margin-top: 20px;"></div>
+    </div>
+
+    <div id="inspection" class="content-section"><table id="insTable"><thead><tr><th>اللوحة</th><th>تاريخ الانتهاء</th><th>الحالة</th></tr></thead><tbody></tbody></table></div>
+    <div id="drivers" class="content-section"><table id="drvTable"><thead><tr><th>اللوحة</th><th>السائق الرئيسي</th><th>السائق المساعد</th></tr></thead><tbody></tbody></table></div>
+    <div id="chains" class="content-section"><table id="chnTable"><thead><tr><th>اللوحة</th><th>النوع 10</th><th>النوع 13</th></tr></thead><tbody></tbody></table></div>
+
+    <div id="truckModal" class="modal">
+        <div class="modal-content">
+            <h2 id="modalTitle">إضافة شاحنة</h2>
+            <form id="truckForm">
+                <input type="text" id="plate" placeholder="رقم اللوحة" required style="width:100%; margin-bottom:10px;">
+                <input type="date" id="insDate" required style="width:100%; margin-bottom:10px;">
+                <input type="text" id="mainDriver" placeholder="السائق الرئيسي" required style="width:100%; margin-bottom:10px;">
+                <button type="submit" class="btn" style="background:var(--green); width:100%;">حفظ</button>
+                <button type="button" class="btn" style="background:var(--red); width:100%; margin-top:5px;" onclick="closeModal()">إلغاء</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        let fleet = JSON.parse(localStorage.getItem('fleet')) || [];
+
+        function save() { localStorage.setItem('fleet', JSON.stringify(fleet)); render(); }
+
+        function showTab(tabId) {
+            document.querySelectorAll('.content-section').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(tabId).classList.add('active');
+            event.target.classList.add('active');
+        }
+
+        function openModal() { document.getElementById('truckModal').style.display = 'flex'; }
+        function closeModal() { document.getElementById('truckModal').style.display = 'none'; }
+
+        document.getElementById('truckForm').onsubmit = (e) => {
+            e.preventDefault();
+            const newTruck = {
+                id: Date.now(),
+                plate: document.getElementById('plate').value,
+                insExpiry: document.getElementById('insDate').value,
+                driver: document.getElementById('mainDriver').value
+            };
+            fleet.push(newTruck);
+            save();
+            closeModal();
+        };
+
+        function render() {
+            const grid = document.getElementById('truckGrid');
+            grid.innerHTML = '';
+            fleet.forEach(t => {
+                grid.innerHTML += `<div class="stat-card"><h3>${t.plate}</h3><p>السائق: ${t.driver}</p></div>`;
+            });
+            // تحديث الإحصائيات البسيطة
+            document.getElementById('statsBar').innerHTML = `<div class="stat-card">إجمالي الشاحنات: ${fleet.length}</div>`;
+        }
+
+        render();
+    </script>
+</body>
+</html>
